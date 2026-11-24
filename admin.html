@@ -271,9 +271,17 @@
   <div class="admin-modal-box">
     <button class="admin-modal-close" onclick="closeProdModal()">✕</button>
     <div class="admin-modal-title" id="adminModalTitle">Editar Producto</div>
+    <div class="admin-field" id="pm-tipos-bloque" style="border:1px solid rgba(232,25,44,.35);background:rgba(232,25,44,.05);padding:.8rem;border-radius:3px">
+      <label style="color:var(--neon);font-size:.85rem">👕 ¿Qué tipo de prenda es? <span style="font-size:.6rem;color:var(--gray);font-weight:300">(elige esto primero)</span></label>
+      <div style="font-size:.7rem;color:var(--gray);margin:.3rem 0 .7rem;line-height:1.6">Toca el tipo de prenda (los creaste en Catálogo → «Precios por tipo y talla»). Las <b>tallas y los precios se cargan solos</b>. Puedes elegir <b>uno o varios</b>: si eliges varios, se crea un artículo separado por cada tipo. Vuelve a tocarlo para quitarlo. Si NO es ropa (taza, termo, mousepad…), no elijas nada.</div>
+      <div id="pm-tipos-chips" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem"></div>
+      <div id="pm-tipos-estado" style="font-size:.7rem;color:var(--gray);line-height:1.6;margin-bottom:.4rem"></div>
+      <div id="pm-variantes-list"></div>
+      <div style="font-size:.6rem;color:var(--gray);margin-top:.5rem;line-height:1.5">Las tallas y el precio de cada talla de cada tipo se capturan una sola vez en Catálogo → «Precios por tipo y talla». ¿Falta un tipo en los botones? Créalo ahí.</div>
+    </div>
     <div class="admin-field"><label>Nombre</label><input class="admin-input" id="pm-nombre"></div>
     <div class="admin-grid-2">
-      <div class="admin-field"><label>Precio (MXN)</label><input class="admin-input" id="pm-precio" type="number"></div>
+      <div class="admin-field" id="pm-precio-wrap"><label>Precio (MXN)</label><input class="admin-input" id="pm-precio" type="number"><div id="pm-precio-nota" style="display:none;font-size:.6rem;color:var(--gray);margin-top:.3rem">El precio sale de la lista del tipo de prenda.</div></div>
       <div class="admin-field">
         <label>Stock <span id="pm-stock-hint" style="font-size:.65rem;font-weight:400;margin-left:.4rem;font-family:monospace"></span></label>
         <input class="admin-input" id="pm-stock" type="number" min="0" oninput="actualizarStockHint(this.value)">
@@ -282,7 +290,7 @@
     </div>
     <div class="admin-field"><label>Descripción</label><textarea class="admin-textarea" id="pm-desc"></textarea></div>
     <div class="admin-field"><label>Colores (separados por coma)</label><input class="admin-input" id="pm-colores"></div>
-    <div class="admin-field"><label>Tallas (separadas por coma)</label><input class="admin-input" id="pm-tallas"></div>
+    <div class="admin-field" id="pm-tallas-wrap"><label>Tallas (separadas por coma) <span style="font-size:.6rem;color:var(--gray)">(solo si es una prenda sin tipo; si es taza, termo u otro producto, déjalo vacío)</span></label><input class="admin-input" id="pm-tallas"></div>
     <div class="admin-field">
       <label>Tipo <span style="font-size:.6rem;color:var(--gray)">(ej: Taza 11oz, Taza Mágica)</span></label>
       <select class="admin-input" id="pm-tipo" style="cursor:pointer">
@@ -312,14 +320,6 @@
         <button class="admin-btn-sm" onclick="addDiseno()" style="width:auto;flex:1">+ Agregar diseño</button>
         <label class="admin-btn-sm" style="width:auto;flex:1;cursor:pointer;text-align:center;background:rgba(232,25,44,.15);border-color:rgba(232,25,44,.4)">📤 Varias imágenes<input type="file" multiple accept="image/*" style="display:none" onchange="uploadMasivoDisenos(this)"></label>
       </div>
-    </div>
-    <div class="admin-field" style="border:1px solid rgba(232,25,44,.35);background:rgba(232,25,44,.05);padding:.8rem;border-radius:3px">
-      <label style="color:var(--neon);font-size:.85rem">👕 ¿Qué tipo de playera es? <span style="font-size:.6rem;color:var(--gray);font-weight:300">(opcional)</span></label>
-      <div style="font-size:.7rem;color:var(--gray);margin:.3rem 0 .7rem;line-height:1.6">Toca el tipo que vendes con este diseño. Puedes elegir <b>uno</b> o <b>los dos</b>. Vuelve a tocarlo para quitarlo. Si no eliges ninguno, el producto se publica normal, sin tipos.</div>
-      <div id="pm-tipos-chips" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem"></div>
-      <div id="pm-tipos-estado" style="font-size:.7rem;color:var(--gray);line-height:1.6;margin-bottom:.4rem"></div>
-      <div id="pm-variantes-list"></div>
-      <div style="font-size:.6rem;color:var(--gray);margin-top:.5rem;line-height:1.5">Los precios por talla de cada tipo se capturan una sola vez en Catálogo → «Precios por tipo y talla». ¿Falta un tipo en los botones? Créalo ahí.</div>
     </div>
     <div class="admin-field">
       <label style="color:var(--neon)">⭐ Personajes / Sub-diseños <span style="font-size:.6rem;color:var(--gray);font-weight:300">(ej: Goku, Vegeta, Freezer — cada uno con sus diseños)</span></label>
@@ -2611,7 +2611,7 @@ Casi listo...
   let _variantesOff = {}; // guarda lo capturado de un tipo apagado, por si lo vuelves a prender en esta misma ventana
   function _tiposDisponibles(){
     const T = Object.keys(window.PRECIOS_TIPOS_D||{});
-    const base = T.length ? T : ['Normal','Oversize'];
+    const base = T;
     const extra = _variantesTemp.map(v=>v.nombre).concat(Object.keys(_variantesOff)).filter(n=>n && !base.includes(n));
     return [...new Set([...base, ...extra])];
   }
@@ -2629,11 +2629,18 @@ Casi listo...
     }
     renderVariantesAdmin();
   }
+  function _vResumenTallas(v){
+    const r=_vResolver({tallas:[],precio:0},v,window.PRECIOS_TIPOS_D||{});
+    const lista=(r.tallas||[]).map(t=>_vEsc(t)+': '+(r.precios[t]?'$'+r.precios[t]:'<span style="color:#ff9f0a">sin precio</span>'));
+    if(!lista.length) return '<div style="font-size:.7rem;color:#ff9f0a;margin:.2rem 0 .8rem;line-height:1.5">⚠️ Este tipo todavía no tiene tallas ni precios. Captúralos en Catálogo → «Precios por tipo y talla».</div>';
+    return '<div style="font-size:.7rem;margin:.2rem 0 .8rem;line-height:1.7;padding:.5rem .6rem;border:1px dashed rgba(255,255,255,.2)"><b style="color:#fff">Tallas y precios (automático):</b><br>'+lista.join(' · ')+'</div>';
+  }
   function renderVariantesAdmin(){
     const w=document.getElementById('pm-variantes-list'); if(!w) return;
     const tipos=_tiposDisponibles();
     const chips=document.getElementById('pm-tipos-chips');
-    if(chips) chips.innerHTML=tipos.map((t,idx)=>{
+    if(chips && !tipos.length) chips.innerHTML='<div style="font-size:.7rem;color:var(--gray);line-height:1.6">Todavía no has creado tipos de prenda. Créalos en <b>Catálogo → «Precios por tipo y talla»</b> (nombre, tallas y precio de cada talla) y aquí te van a aparecer.</div>';
+    else if(chips) chips.innerHTML=tipos.map((t,idx)=>{
       const on=_variantesTemp.some(v=>v.nombre===t);
       return `<button type="button" class="admin-btn-sm" onclick="toggleTipoVariante(${idx})" style="width:auto;padding:.65rem 1.2rem;font-size:.85rem;font-weight:bold;${on?'background:var(--neon);color:#fff;border-color:var(--neon)':'opacity:.9'}">${on?'✅':'⬜'} ${_vEsc(t)}</button>`;
     }).join('');
@@ -2641,24 +2648,31 @@ Casi listo...
     if(estado){
       const sel=_variantesTemp.map(v=>v.nombre).filter(Boolean);
       estado.innerHTML = sel.length
-        ? 'Elegiste: <b style="color:#fff">'+sel.map(_vEsc).join(' + ')+'</b>. Completa lo que sigue para cada uno 👇'
-        : 'No elegiste ninguno: se publica como una sola playera, sin tipos.';
+        ? 'Elegiste: <b style="color:#fff">'+sel.map(_vEsc).join(' + ')+'</b>. Las tallas y precios ya se cargaron solos'+(sel.length>1?' y se crearán '+sel.length+' artículos separados (uno por tipo)':'')+' 👇'
+        : 'No elegiste ninguno: se publica como producto normal, sin tipo de prenda.';
     }
+    // Con tipo de prenda: el precio y las tallas vienen de la lista del tipo
+    const _hayTipo=_variantesTemp.length>0;
+    const _pw=document.getElementById('pm-precio-wrap'), _tw=document.getElementById('pm-tallas-wrap'), _pn=document.getElementById('pm-precio-nota');
+    if(_pw){ const inp=_pw.querySelector('input'); if(inp) inp.style.display=_hayTipo?'none':''; const lb=_pw.querySelector('label'); if(lb) lb.style.display=_hayTipo?'none':''; }
+    if(_pn) _pn.style.display=_hayTipo?'block':'none';
+    if(_tw) _tw.style.display=_hayTipo?'none':'';
     w.innerHTML=_variantesTemp.map((v,i)=>{
       const nom=_vEsc(v.nombre||'');
       const fotos=(v.fotos||[]).map((f,j)=>`<div style="position:relative;display:inline-block;margin:0 .3rem .3rem 0"><img src="${_vEsc(f.imagen)}" style="width:56px;height:56px;object-fit:cover;border:1px solid #333"><button class="admin-btn-sm danger" style="position:absolute;top:0;right:0;padding:0 5px;font-size:.6rem" onclick="quitarFotoVariante(${i},${j})">✕</button></div>`).join('');
       return `<div class="admin-card" style="margin:.6rem 0;padding:.8rem;border:1px solid rgba(232,25,44,.45)">
         <div style="display:flex;gap:.5rem;align-items:center;margin-bottom:.7rem">
-          <div style="flex:1;font-weight:bold;font-size:.95rem;color:var(--neon)">👕 Playera ${nom}</div>
+          <div style="flex:1;font-weight:bold;font-size:.95rem;color:var(--neon)">👕 ${nom}</div>
           <button type="button" class="admin-btn-sm danger" style="width:auto" onclick="toggleTipoVariante(${tipos.indexOf(v.nombre)})">Quitar este tipo</button>
         </div>
+        ${_vResumenTallas(v)}
         <label style="font-size:.75rem;font-weight:bold">1️⃣ Imagen del diseño <span style="font-weight:300;color:var(--gray)">(la que lleva tu publicidad)</span></label>
         <div style="display:flex;gap:.6rem;align-items:center;margin:.4rem 0 .9rem;flex-wrap:wrap">
           ${v.imagen?`<img src="${_vEsc(v.imagen)}" style="width:64px;height:64px;object-fit:cover;border:1px solid #333">`:'<div style="width:64px;height:64px;background:#222;display:flex;align-items:center;justify-content:center;font-size:1.4rem">🖼️</div>'}
           <label class="admin-btn-sm" style="width:auto;cursor:pointer;padding:.65rem 1rem">📷 Subir imagen<input type="file" accept="image/*" style="display:none" onchange="uploadVarImg(this,${i})"></label>
           <input class="admin-input" value="${_vEsc(v.imagen||'')}" placeholder="o pega aquí el enlace de la imagen" oninput="_variantesTemp[${i}].imagen=this.value" style="flex:1;min-width:150px;font-size:.7rem">
         </div>
-        <label style="font-size:.75rem;font-weight:bold">2️⃣ Fotos reales de la playera ${nom} <span style="font-weight:300;color:var(--gray)">(opcional)</span></label>
+        <label style="font-size:.75rem;font-weight:bold">2️⃣ Fotos reales de ${nom} <span style="font-weight:300;color:var(--gray)">(opcional)</span></label>
         <div style="margin:.4rem 0">${fotos}</div>
         <label class="admin-btn-sm" style="width:auto;cursor:pointer;display:block;text-align:center;margin-bottom:.7rem;padding:.65rem 1rem">📤 Subir fotos reales<input type="file" multiple accept="image/*" style="display:none" onchange="uploadVarFotos(this,${i})"></label>
         <details><summary style="cursor:pointer;font-size:.7rem;color:var(--gray)">⚙️ Cambiar precio, tallas o existencia solo para este artículo (opcional, casi nunca se usa)</summary>
@@ -2761,31 +2775,47 @@ Casi listo...
     };
     const _grp=(document.getElementById('pm-grupo')||{}).value; if(_grp&&_grp.trim()) prod.grupo=_grp.trim();
     const _vars=_variantesLimpias();
-    if(_vars.length){
+    // Un artículo por cada tipo de prenda elegido (cada uno con sus propias imágenes, tallas y precios)
+    let baseProds=[prod];
+    if(_vars.length===1){
       prod.variantes=_vars;
       if(!prod.imagen) prod.imagen=(_vars[0].imagen)||'';
       const _m=_vPrecioMin(prod,window.PRECIOS_TIPOS_D); if(_m) prod.precio=_m;
+    } else if(_vars.length>1){
+      baseProds=_vars.map(v=>{
+        const bp=JSON.parse(JSON.stringify(prod));
+        bp.variantes=[v];
+        bp.nombre=(String(prod.nombre||'').trim()+' '+v.nombre).trim();
+        if(!bp.imagen) bp.imagen=v.imagen||'';
+        const _m=_vPrecioMin(bp,window.PRECIOS_TIPOS_D); if(_m) bp.precio=_m;
+        return bp;
+      });
     }
     const modo = (document.getElementById('pm-modo-pub')||{}).value || 'juntas';
-    const grupos = _pubDividir(prod.disenos, modo, (document.getElementById('pm-grupo-size')||{}).value);
     const _carp = editingProd.carpeta || null;
     if(_carp) _adGA().add(ci+'|'+_carp.key);
-    if(modo!=='juntas' && (grupos.length>1 || (_carp && grupos.length===1 && prod.disenos.length))){
-      if(pi!==-1 && !confirm(`Este producto se reemplazará por ${grupos.length} artículos (${_pubNombre(prod.nombre,0,grupos.length)} … ${_pubNombre(prod.nombre,grupos.length-1,grupos.length)}). ¿Continuar?`)) return;
-      const principal = document.getElementById('pm-imagen').value;
-      const lista = grupos.map((g,i)=>{
-        const p = JSON.parse(JSON.stringify(prod));
-        const dt = _pubGrupoDatos(g, i, principal);
-        p.nombre = _carp ? (String(prod.nombre||'').replace(/\s+#?\d{1,3}\s*$/,'').trim()||_carp.baseNombre)+' '+(_carp.sig+i) : _pubNombre(prod.nombre, i, grupos.length);
-        p.disenos = dt.disenos; p.imagen = dt.imagen;
-        if(i>0) p.personajes = [];
-        return p;
-      });
-      if(pi===-1) CATALOGO_D[ci].productos.push(...lista); else CATALOGO_D[ci].productos.splice(pi,1,...lista);
-      closeProdModal(); renderAdminCatalogo(); showNotif(`✅ ${lista.length} artículos creados (recuerda guardar todo)`);
+    const principal = document.getElementById('pm-imagen').value;
+    const final=[];
+    baseProds.forEach(bp=>{
+      const grupos = _pubDividir(bp.disenos, modo, (document.getElementById('pm-grupo-size')||{}).value);
+      if(modo!=='juntas' && (grupos.length>1 || (_carp && grupos.length===1 && bp.disenos.length))){
+        grupos.forEach((g,i)=>{
+          const p = JSON.parse(JSON.stringify(bp));
+          const dt = _pubGrupoDatos(g, i, principal);
+          p.nombre = _carp ? (String(bp.nombre||'').replace(/\s+#?\d{1,3}\s*$/,'').trim()||_carp.baseNombre)+' '+(_carp.sig+i) : _pubNombre(bp.nombre, i, grupos.length);
+          p.disenos = dt.disenos; p.imagen = dt.imagen;
+          if(i>0) p.personajes = [];
+          final.push(p);
+        });
+      } else final.push(bp);
+    });
+    if(final.length>1){
+      if(pi!==-1 && !confirm(`Este producto se reemplazará por ${final.length} artículos (${final[0].nombre} … ${final[final.length-1].nombre}). ¿Continuar?`)) return;
+      if(pi===-1) CATALOGO_D[ci].productos.push(...final); else CATALOGO_D[ci].productos.splice(pi,1,...final);
+      closeProdModal(); renderAdminCatalogo(); showNotif(`✅ ${final.length} artículos creados (recuerda guardar todo)`);
       return;
     }
-    if(pi===-1) CATALOGO_D[ci].productos.push(prod); else CATALOGO_D[ci].productos[pi]=prod;
+    if(pi===-1) CATALOGO_D[ci].productos.push(final[0]); else CATALOGO_D[ci].productos[pi]=final[0];
     closeProdModal(); renderAdminCatalogo(); showNotif('Producto guardado (recuerda guardar todo)');
   }
   // TEMAS_DISPONIBLES se llena desde los filtros globales + lo que ya existe en productos

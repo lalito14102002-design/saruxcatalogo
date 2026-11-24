@@ -1381,11 +1381,11 @@ function _abrirModalCore(p,catNombre,catEmoji,reabrir){
   document.getElementById('modalOverlay').classList.add('open');
   document.body.style.overflow='hidden';
   if(!reabrir) history.pushState({ saruxModal: true }, '', window.location.href);
-  // Selector de tipo de playera (Normal / Oversize ...)
+  // Selector de tipo de prenda
   const _vPrev = document.getElementById('modalVariantes'); if(_vPrev) _vPrev.remove();
   if(p._var && window._modalBase && window._modalBase.variantes.length > 0){
     const box = document.createElement('div'); box.id = 'modalVariantes';
-    box.innerHTML = '<div class="modal-sec-title">Tipo de playera</div><div class="var-wrap" style="display:flex;gap:.5rem;flex-wrap:wrap">' +
+    box.innerHTML = '<div class="modal-sec-title">Tipo de prenda</div><div class="var-wrap" style="display:flex;gap:.5rem;flex-wrap:wrap">' +
       window._modalBase.variantes.map((v,i)=>'<button class="size-btn'+(i===p._var.idx?' active':'')+'" onclick="cambiarVarianteModal('+i+')">'+(v.nombre||'')+'</button>').join('') + '</div>';
     document.getElementById('modalTallasWrap').insertAdjacentElement('beforebegin', box);
     varActualizarPrecio();
