@@ -289,6 +289,9 @@
       </div>
     </div>
     <div class="admin-field"><label>Descripción</label><textarea class="admin-textarea" id="pm-desc"></textarea></div>
+    <div class="admin-field"><label>Material (opcional, sale en la ficha) <span style="font-size:.6rem;color:var(--gray)">en ropa se toma del tipo de prenda</span></label><input class="admin-input" id="pm-material" placeholder="Ej: Cerámica blanca 11 oz"></div>
+    <div class="admin-field"><label>Conserva la temperatura (opcional, termos y botellas) <span style="font-size:.6rem;color:var(--gray)">sale en la ficha</span></label><input class="admin-input" id="pm-temperatura" placeholder="Ej: Caliente hasta 6 h · Frío hasta 12 h"></div>
+    <div class="admin-field"><label>Capacidad en ml (opcional) <span style="font-size:.6rem;color:var(--gray)">si lo dejas vacío y el nombre dice «20 oz», la ficha lo convierte a ml sola</span></label><input class="admin-input" id="pm-capacidad" placeholder="Ej: 591"></div>
     <div class="admin-field"><label>Colores (separados por coma)</label><input class="admin-input" id="pm-colores"></div>
     <div class="admin-field" id="pm-tallas-wrap"><label>Tallas (separadas por coma) <span style="font-size:.6rem;color:var(--gray)">(solo si es una prenda sin tipo; si es taza, termo u otro producto, déjalo vacío)</span></label><input class="admin-input" id="pm-tallas"></div>
     <div class="admin-field">
@@ -2007,6 +2010,7 @@ Casi listo...
         <div class="admin-product-list" id="cat-prods-${ci}"></div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem">
           <button class="admin-btn-add" style="width:auto;flex:1" onclick="openAddProd(${ci})">+ Agregar producto</button>
+          <button class="admin-btn-add" style="width:auto;flex:1" onclick="descargarFichasCategoria(${ci})">⬇️ Descargar fichas (ZIP)</button>
           <label class="admin-btn-add" style="width:auto;flex:1;cursor:pointer;text-align:center;background:rgba(232,25,44,.15);border-color:rgba(232,25,44,.4)">📤 Subir varias imágenes<input type="file" multiple accept="image/*" style="display:none" onchange="uploadMasivoProductos(this,${ci})"></label>
         </div></div>`;
       const prodList = document.getElementById(`cat-prods-${ci}`);
@@ -2025,7 +2029,7 @@ Casi listo...
             </div>
             <div class="admin-product-name">${p.nombre}</div>
             <div class="admin-product-price">$${p.precio}</div>
-            <div><button class="admin-btn-sm" onclick="openEditProd(${ci},${pi})">✏️</button><button class="admin-btn-sm danger" onclick="eliminarProducto(${ci},${pi})">🗑️</button></div>
+            <div><button class="admin-btn-sm" title="Descargar imagen con ficha técnica" onclick="descargarFichaProd(${ci},${pi})">⬇️</button><button class="admin-btn-sm" onclick="openEditProd(${ci},${pi})">✏️</button><button class="admin-btn-sm danger" onclick="eliminarProducto(${ci},${pi})">🗑️</button></div>
           </div>`;
         };
         let html = '';
@@ -2366,7 +2370,7 @@ Casi listo...
     set('pm-precio', ref.precio||''); set('pm-stock', ref.stock===undefined?'':ref.stock); set('pm-desc', ref.descripcion||'');
     actualizarStockHint(ref.stock);
     set('pm-colores', (ref.colores||[]).join(', ')); set('pm-tallas', (ref.tallas||[]).join(', '));
-    set('pm-subtema', ref.subtema||''); set('pm-grupo', ref.grupo||''); set('pm-badge', ref.badge||'');
+    set('pm-subtema', ref.subtema||''); set('pm-grupo', ref.grupo||''); set('pm-badge', ref.badge||''); set('pm-material', ref.material||''); set('pm-temperatura', ref.temperatura||''); set('pm-capacidad', ref.capacidad||'');
     renderTipoDropdown(ref.tipo||''); set('pm-tipo', ref.tipo||'');
     renderTemasCheckboxes(ref.temas||[]);
     _variantesTemp = (ref.variantes||[]).map(v=>{ const o={nombre:v.nombre,imagen:'',fotos:[]}; if(v.precio) o.precio=v.precio; if(v.precios) o.precios=JSON.parse(JSON.stringify(v.precios)); if(v.tallas) o.tallas=v.tallas.slice(); if(v.stock!==undefined&&v.stock!=='') o.stock=v.stock; return o; });
@@ -2394,7 +2398,7 @@ Casi listo...
   function clearProdModal(){
     ['pm-nombre','pm-precio','pm-stock','pm-desc','pm-colores','pm-tallas','pm-imagen','pm-subtema','pm-grupo'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
     renderTipoDropdown('');
-    document.getElementById('pm-badge').value=''; document.getElementById('pm-img-preview').style.display='none';
+    document.getElementById('pm-badge').value=''; (document.getElementById('pm-material')||{}).value=''; (document.getElementById('pm-temperatura')||{}).value=''; (document.getElementById('pm-capacidad')||{}).value=''; document.getElementById('pm-img-preview').style.display='none';
   }
   function closeProdModal(){ document.getElementById('adminProdModal').classList.remove('show'); editingProd=null; resetPubModo('pm'); }
   // ── Modo de publicación de diseños: juntas / grupos / una por una ──
@@ -2555,6 +2559,8 @@ Casi listo...
         </div>
         <div class="admin-field"><label>Tallas (separadas por coma, en el orden que quieres que se vean)</label>
           <input class="admin-input" value="${_vEsc(tallas.join(', '))}" onchange="cambiarTallasTipo(${ki},this.value)"></div>
+        <div class="admin-field"><label>Material de la prenda (sale en la ficha al descargar)</label>
+          <input class="admin-input" value="${_vEsc(t.material||'')}" placeholder="Ej: 100% algodón, 165 g/m²" oninput="setMaterialTipo(${ki},this.value)"></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.5rem">
           ${tallas.map((ta,ti)=>`<div class="admin-field" style="margin:0"><label>${_vEsc(ta)} ($)</label>
             <input class="admin-input" type="number" min="0" value="${(t.precios||{})[ta]??''}" placeholder="0" oninput="setPrecioTipo(${ki},${ti},this.value)"></div>`).join('')}
@@ -2758,6 +2764,216 @@ Casi listo...
     showNotif('✅ Listo (recuerda Guardar todo)');
   }
 
+  // ══ Descargar imagen del catálogo con ficha técnica ══
+  const CUIDADO_PRENDA = 'Lavar del revés · Agua fría (máx. 30 °C) · Ciclo suave · Sin suavizante ni cloro · Secar al aire · No planchar sobre el estampado';
+  const _FC_FONT = "Poppins, Montserrat, 'Segoe UI', Arial, sans-serif";
+  function _fcSlug(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-+|-+$/g,'').toLowerCase()||'producto'; }
+  function _fcImg(url){
+    return new Promise((res,rej)=>{
+      if(!url) return rej(new Error('Este producto no tiene imagen'));
+      const im=new Image();
+      if(!/^data:/.test(url)) im.crossOrigin='anonymous';
+      im.onload=()=>res(im);
+      im.onerror=()=>rej(new Error('No se pudo cargar la imagen'));
+      im.src=/^https?:/.test(url) ? url+(url.includes('?')?'&':'?')+'fc=1' : url;
+    });
+  }
+  let _fcLogoCache=null;
+  async function _fcLogo(){
+    if(_fcLogoCache) return _fcLogoCache;
+    const im=await _fcImg('sarux-logo.png');
+    const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
+    const g=c.getContext('2d'); g.drawImage(im,0,0);
+    const d=g.getImageData(0,0,c.width,c.height).data;
+    let x0=c.width,y0=c.height,x1=0,y1=0;
+    for(let y=0;y<c.height;y+=2) for(let x=0;x<c.width;x+=2){
+      if(d[(y*c.width+x)*4+3]>20){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+    }
+    if(x1<=x0||y1<=y0){ x0=0;y0=0;x1=c.width;y1=c.height; }
+    return (_fcLogoCache={im,sx:x0,sy:y0,sw:x1-x0,sh:y1-y0});
+  }
+  function _fcWrap(ctx,text,maxW){
+    const words=String(text||'').split(/\s+/).filter(Boolean), lines=[]; let cur='';
+    words.forEach(w=>{ const t=cur?cur+' '+w:w; if(!cur||ctx.measureText(t).width<=maxW) cur=t; else { lines.push(cur); cur=w; } });
+    if(cur) lines.push(cur); return lines;
+  }
+  function _fcRR(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function _fcTalla(t){ const k=String(t||'').trim(), m={chica:'CH',chico:'CH',mediana:'M',mediano:'M',grande:'G',extragrande:'XG','extra grande':'XG',small:'S',medium:'M',large:'L'}; return (m[k.toLowerCase()]||(k.length<=4?k:k.slice(0,4))).toUpperCase(); }
+  function _fcImagenes(p){
+    const v=(p.variantes||[])[0];
+    if(v&&v.imagen) return [{url:v.imagen,label:''}];
+    const d=(p.disenos||[]).filter(x=>x&&x.imagen);
+    if(d.length>1) return d.map(x=>({url:x.imagen,label:x.nombre||''}));
+    const u=p.imagen||(d[0]&&d[0].imagen)||''; return u?[{url:u,label:''}]:[];
+  }
+  // Convierte "20 oz" a "591 ml" (la ficha siempre muestra mililitros)
+  function _fcOzAMl(t){
+    return String(t||'').replace(/(\d+(?:[.,]\d+)?)\s*(?:oz|onzas?)\b/gi,(m,n)=>{
+      const ml=Math.round(parseFloat(String(n).replace(',','.'))*29.5735);
+      return ml>=1000 ? (ml/1000).toFixed(2).replace(/0$/,'').replace(/\.0$/,'')+' L' : ml+' ml';
+    });
+  }
+  function _fcCapacidad(p){
+    const man=String(p.capacidad||'').trim();
+    if(man) return /^\d+([.,]\d+)?$/.test(man) ? man+' ml' : _fcOzAMl(man);
+    const m=(String(p.tipo||'')+' '+String(p.nombre||'')).match(/(\d+(?:[.,]\d+)?)\s*(?:oz|onzas?)\b/i);
+    return m ? _fcOzAMl(m[0]) : '';
+  }
+  function _fcDatos(p){
+    const plant=window.PRECIOS_TIPOS_D||{};
+    const v=(p.variantes&&p.variantes[0])||null;
+    const tipoNom=(v&&v.nombre)||p.tipo||'';
+    const pl=plant[tipoNom]||{};
+    let tallas=[], precios={};
+    if(v){ const r=_vResolver(p,v,plant); tallas=r.tallas||[]; precios=r.precios||{}; }
+    else if((p.tallas||[]).length){ tallas=p.tallas; tallas.forEach(t=>{ precios[t]=p.precio||0; }); }
+    return {
+      tipoNom, temas:p.temas||[], colores:p.colores||[], material:(pl.material||p.material||'').trim(),
+      temperatura:(p.temperatura||'').trim(), capacidad:_fcCapacidad(p), esRopa:!!(v||tallas.length), tallas:tallas.filter(t=>precios[t]), precios, precio:(p.precio||0)
+    };
+  }
+  async function _fcRender(p, imgUrl, S){
+    S=S||2;
+    const W=1080, HEAD=86, FOOT=78, x=48, maxW=W-96, RED='#e8192c', GRAY='#a0a0a0', WHITE='#f5f5f5';
+    const dt=_fcDatos(p);
+    try{ if(document.fonts&&document.fonts.ready) await document.fonts.ready; }catch(e){}
+    const foto=await _fcImg(imgUrl);
+    let logo=null; try{ logo=await _fcLogo(); }catch(e){}
+    const m=document.createElement('canvas').getContext('2d');
+    const nombre=_fcOzAMl(p.nombre).toUpperCase();
+    let fs=46, lines;
+    while(true){ m.font='700 '+fs+'px '+_FC_FONT; lines=_fcWrap(m,nombre,maxW); if(lines.length<=2||fs<=30) break; fs-=2; }
+    const sub=[_fcOzAMl(dt.tipoNom), (dt.temas||[]).slice(0,2).join(' / ')].filter(Boolean).join('  ·  ').toUpperCase();
+    const rows=[];
+    if(dt.colores.length) rows.push(['COLORES',dt.colores.join(' · ')]);
+    if(dt.capacidad) rows.push(['CAPACIDAD',dt.capacidad]);
+    if(dt.material) rows.push(['MATERIAL',_fcOzAMl(dt.material)]);
+    if(dt.temperatura) rows.push(['TEMPERATURA',dt.temperatura]);
+    if(dt.esRopa) rows.push(['CUIDADO',CUIDADO_PRENDA]);
+    m.font='400 25px '+_FC_FONT;
+    const rowLines=rows.map(r=>_fcWrap(m,r[1],maxW-190));
+    const porFila=4, gap=16, bw=(maxW-gap*(porFila-1))/porFila, bh=74;
+    const conTallas=dt.tallas.length>0;
+    // Pinta el panel (dry=true solo mide)
+    function panel(g,y0,dry){
+      let y=y0+28;
+      g.textBaseline='top';
+      g.font='700 '+fs+'px '+_FC_FONT;
+      lines.forEach(l=>{ if(!dry){ g.fillStyle=WHITE; g.fillText(l,x,y); } y+=Math.round(fs*1.18); });
+      y+=6;
+      if(sub){ if(!dry){ g.font='700 22px '+_FC_FONT; g.fillStyle=RED; g.fillText(sub,x,y,maxW); } y+=38; }
+      if(rows.length){
+        y+=10;
+        rows.forEach((r,i)=>{
+          if(!dry){ g.font='700 20px '+_FC_FONT; g.fillStyle=GRAY; g.fillText(r[0],x,y+3); }
+          rowLines[i].forEach(l=>{ if(!dry){ g.font='400 25px '+_FC_FONT; g.fillStyle=WHITE; g.fillText(l,x+190,y); } y+=34; });
+          y+=6;
+        });
+      }
+      y+=14;
+      if(!dry){ g.font='700 20px '+_FC_FONT; g.fillStyle=GRAY; g.fillText(conTallas?'PRECIO POR TALLA':'PRECIO',x,y); } y+=34;
+      if(conTallas){
+        dt.tallas.forEach((t,i)=>{
+          const col=i%porFila, row=Math.floor(i/porFila), bx=x+col*(bw+gap), by=y+row*(bh+12);
+          if(!dry){
+            _fcRR(g,bx,by,bw,bh,8); g.fillStyle='#222'; g.fill(); g.strokeStyle='#464646'; g.lineWidth=1; g.stroke();
+            g.textBaseline='middle';
+            g.font='700 26px '+_FC_FONT; g.fillStyle=GRAY; g.textAlign='left'; g.fillText(_fcTalla(t),bx+20,by+bh/2+2);
+            g.font='700 34px '+_FC_FONT; g.fillStyle=WHITE; g.textAlign='right'; g.fillText('$'+dt.precios[t],bx+bw-20,by+bh/2+2);
+            g.textAlign='left'; g.textBaseline='top';
+          }
+        });
+        y+=Math.ceil(dt.tallas.length/porFila)*(bh+12);
+      } else {
+        if(!dry){ g.font='700 54px '+_FC_FONT; g.fillStyle=WHITE; g.fillText('$'+dt.precio+' MXN',x,y); } y+=70;
+      }
+      return y+16;
+    }
+    const panelH=panel(m,0,true)-0+6;
+    const H=Math.max(1350,HEAD+560+panelH+FOOT), PH=H-FOOT-panelH;
+    const c=document.createElement('canvas'); c.width=W*S; c.height=Math.round(H*S);
+    const g=c.getContext('2d'); g.scale(S,S);
+    g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';
+    g.fillStyle='#141414'; g.fillRect(0,0,W,H);
+    // foto (se ve completa, sin recortar)
+    g.fillStyle='#1c1c1c'; g.fillRect(0,HEAD,W,PH-HEAD);
+    const aw=W-60, ah=PH-HEAD-40, sc=Math.min(aw/foto.width,ah/foto.height), dw=foto.width*sc, dh=foto.height*sc;
+    g.drawImage(foto,(W-dw)/2,HEAD+(PH-HEAD-dh)/2,dw,dh);
+    // encabezado
+    g.fillStyle='#000'; g.fillRect(0,0,W,HEAD);
+    if(logo){ const lh=54, lw=logo.sw*lh/logo.sh; g.drawImage(logo.im,logo.sx,logo.sy,logo.sw,logo.sh,36,16,lw,lh); }
+    else { g.font='700 36px '+_FC_FONT; g.fillStyle=WHITE; g.textBaseline='middle'; g.fillText('SARUX',36,HEAD/2); }
+    const ig=(typeof handleDeRed==='function'&&NEGOCIO&&handleDeRed(NEGOCIO.instagram))||'sarux.oficial';
+    g.font='700 26px '+_FC_FONT; g.fillStyle=GRAY; g.textAlign='right'; g.textBaseline='middle'; g.fillText('@'+ig,W-36,HEAD/2+2); g.textAlign='left';
+    // badge
+    if(p.badge){
+      g.font='700 22px '+_FC_FONT; const t=String(p.badge).toUpperCase(), tw=g.measureText(t).width+44;
+      _fcRR(g,W-30-tw,HEAD+24,tw,50,6); g.fillStyle=RED; g.fill();
+      g.fillStyle=WHITE; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,W-30-tw/2,HEAD+49); g.textAlign='left';
+    }
+    // panel
+    g.fillStyle='#141414'; g.fillRect(0,PH,W,H-PH); g.fillStyle=RED; g.fillRect(0,PH,W,6);
+    panel(g,PH+6,false);
+    // pie
+    g.fillStyle='#000'; g.fillRect(0,H-FOOT,W,FOOT);
+    const wa=((NEGOCIO&&NEGOCIO.whatsapp)||'').replace(/\D/g,'');
+    const waFmt=wa.length>=10?wa.slice(-10).replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3'):wa;
+    g.textBaseline='middle'; g.font='700 28px '+_FC_FONT; g.fillStyle=WHITE; g.fillText(waFmt?('WhatsApp  '+waFmt):'SARUX',x,H-FOOT/2);
+    g.font='400 22px '+_FC_FONT; g.fillStyle=GRAY; g.textAlign='right'; g.fillText('Puebla, México',W-x,H-FOOT/2); g.textAlign='left';
+    return c;
+  }
+  function _fcGuardarBlob(blob,nombre){
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nombre;
+    document.body.appendChild(a); a.click();
+    return new Promise(r=>setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); r(); },1500));
+  }
+  async function descargarFichaProd(ci,pi){
+    const p=(CATALOGO_D[ci]||{}).productos&&CATALOGO_D[ci].productos[pi]; if(!p) return;
+    const imgs=_fcImagenes(p);
+    if(!imgs.length){ showNotif('Este producto no tiene imagen'); return; }
+    try{
+      showNotif('Generando imagen con ficha…');
+      for(let i=0;i<imgs.length;i++){
+        const cv=await _fcRender(p,imgs[i].url,2);
+        const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+        const suf=imgs[i].label?(' '+imgs[i].label):(imgs.length>1?(' '+(i+1)):'');
+        await _fcGuardarBlob(blob,_fcSlug(p.nombre+suf)+'-ficha.png');
+      }
+      showNotif('✅ Imagen descargada');
+    }catch(e){ console.error(e); showNotif('❌ '+(e.message||'No se pudo generar')); }
+  }
+  function _fcCargarZip(){
+    return new Promise((res,rej)=>{
+      if(window.JSZip) return res(window.JSZip);
+      const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+      s.onload=()=>res(window.JSZip); s.onerror=()=>rej(new Error('No se pudo cargar el compresor ZIP')); document.head.appendChild(s);
+    });
+  }
+  async function descargarFichasCategoria(ci){
+    const cat=CATALOGO_D[ci]; const prods=(cat&&cat.productos)||[];
+    if(!prods.length){ showNotif('Esta categoría no tiene productos'); return; }
+    if(!confirm('Se generarán las imágenes con ficha de '+prods.length+' producto(s) en un ZIP (formato JPG). Puede tardar un poco. ¿Continuar?')) return;
+    try{
+      const JSZip=await _fcCargarZip(), zip=new JSZip(); let n=0, fallos=0;
+      for(let i=0;i<prods.length;i++){
+        const p=prods[i], imgs=_fcImagenes(p);
+        for(let j=0;j<imgs.length;j++){
+          showNotif('Generando '+(i+1)+' de '+prods.length+'…');
+          try{
+            const cv=await _fcRender(p,imgs[j].url,2);
+            const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));
+            zip.file(String(++n).padStart(3,'0')+'-'+_fcSlug(p.nombre+(imgs[j].label?' '+imgs[j].label:''))+'.jpg',blob);
+          }catch(e){ fallos++; console.warn(e); }
+        }
+      }
+      if(!n){ showNotif('❌ No se pudo generar ninguna imagen'); return; }
+      const out=await zip.generateAsync({type:'blob'});
+      await _fcGuardarBlob(out,'SARUX-fichas-'+_fcSlug(cat.nombre)+'.zip');
+      showNotif('✅ ZIP descargado'+(fallos?' ('+fallos+' sin imagen)':''));
+    }catch(e){ console.error(e); showNotif('❌ '+(e.message||'No se pudo generar el ZIP')); }
+  }
+  function setMaterialTipo(ki,val){ const k=Object.keys(window.PRECIOS_TIPOS_D)[ki]; if(k) window.PRECIOS_TIPOS_D[k].material=String(val||'').trim(); }
+
   function saveProdModal(){
     if(!editingProd) return;
     const {ci,pi}=editingProd;
@@ -2771,7 +2987,10 @@ Casi listo...
       disenos: _disenosTemp.filter(d=>d.imagen||d.nombre),
       personajes: _personajesTemp.filter(pj=>pj.nombre||pj.imagen),
       imagen: document.getElementById('pm-imagen').value || (_disenosTemp[0]&&_disenosTemp[0].imagen)||'',
-      badge: document.getElementById('pm-badge').value
+      badge: document.getElementById('pm-badge').value,
+      material: ((document.getElementById('pm-material')||{}).value||'').trim(),
+      temperatura: ((document.getElementById('pm-temperatura')||{}).value||'').trim(),
+      capacidad: ((document.getElementById('pm-capacidad')||{}).value||'').trim()
     };
     const _grp=(document.getElementById('pm-grupo')||{}).value; if(_grp&&_grp.trim()) prod.grupo=_grp.trim();
     const _vars=_variantesLimpias();
