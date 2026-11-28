@@ -4,7 +4,7 @@
 // Esto hace que las actualizaciones del sitio lleguen de inmediato a los usuarios,
 // incluso dentro de la app instalada, sin esperar días a que el caché expire.
 
-const CACHE_NAME = 'sarux-v2';
+const CACHE_NAME = 'sarux-v7';
 
 // Assets que se cachean al instalar (solo como respaldo offline)
 const PRECACHE = [

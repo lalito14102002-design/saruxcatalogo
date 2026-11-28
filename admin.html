@@ -224,6 +224,15 @@
 </div>
 
 <!-- MODAL EDITAR RESEÑA -->
+<div class="admin-modal" id="fichaDatosModal">
+  <div class="admin-modal-box" style="max-width:480px">
+    <button class="admin-modal-close" onclick="fichasCerrarModal()">×</button>
+    <div class="admin-modal-title" id="fd-titulo">Completar datos</div>
+    <div id="fd-alcance" style="font-size:.75rem;color:var(--gray);line-height:1.6;margin-bottom:.8rem"></div>
+    <div id="fd-campos"></div>
+    <button class="admin-modal-save" onclick="fichasGuardarDatos()">💾 Guardar</button>
+  </div>
+</div>
 <div class="admin-modal" id="editResenaModal">
   <div class="admin-modal-box" style="max-width:500px">
     <button class="admin-modal-close" onclick="cerrarEditResena()">✕</button>
@@ -289,9 +298,6 @@
       </div>
     </div>
     <div class="admin-field"><label>Descripción</label><textarea class="admin-textarea" id="pm-desc"></textarea></div>
-    <div class="admin-field"><label>Material (opcional, sale en la ficha) <span style="font-size:.6rem;color:var(--gray)">en ropa se toma del tipo de prenda</span></label><input class="admin-input" id="pm-material" placeholder="Ej: Cerámica blanca 11 oz"></div>
-    <div class="admin-field"><label>Conserva la temperatura (opcional, termos y botellas) <span style="font-size:.6rem;color:var(--gray)">sale en la ficha</span></label><input class="admin-input" id="pm-temperatura" placeholder="Ej: Caliente hasta 6 h · Frío hasta 12 h"></div>
-    <div class="admin-field"><label>Capacidad en ml (opcional) <span style="font-size:.6rem;color:var(--gray)">si lo dejas vacío y el nombre dice «20 oz», la ficha lo convierte a ml sola</span></label><input class="admin-input" id="pm-capacidad" placeholder="Ej: 591"></div>
     <div class="admin-field"><label>Colores (separados por coma)</label><input class="admin-input" id="pm-colores"></div>
     <div class="admin-field" id="pm-tallas-wrap"><label>Tallas (separadas por coma) <span style="font-size:.6rem;color:var(--gray)">(solo si es una prenda sin tipo; si es taza, termo u otro producto, déjalo vacío)</span></label><input class="admin-input" id="pm-tallas"></div>
     <div class="admin-field">
@@ -353,7 +359,7 @@
 <div id="adminPanel">
   <div class="admin-topbar">
     <button class="admin-menu-btn" onclick="toggleSidebar()">☰</button>
-    <div class="admin-topbar-title">ADMIN <span>SARUX</span></div>
+    <div class="admin-topbar-title">ADMIN <span>SARUX</span> <small style="font-size:.5rem;color:var(--gray);letter-spacing:1px;vertical-align:middle">v26.11.28 · fichas</small></div>
     <button class="admin-exit-btn" onclick="exitAdmin()">Salir</button>
   </div>
   <div class="admin-body">
@@ -383,6 +389,7 @@
         <button class="admin-nav-btn" onclick="showSec('push',this)">🔔 Push</button>
         <button class="admin-nav-btn" onclick="showSec('promos',this)">🔥 Promociones</button>
         <button class="admin-nav-btn" onclick="showSec('productos',this)">📦 Catálogo</button>
+        <button class="admin-nav-btn" onclick="showSec('fichas',this);renderFichasAdmin()">🖼️ Fichas</button>
         <button class="admin-nav-btn" onclick="showSec('filtros',this)">🔍 Filtros</button>
         <button class="admin-nav-btn" onclick="showSec('temporadas',this);cargarTemporadasAdmin()">🎄 Temporadas</button>
         <button class="admin-nav-btn" onclick="showSec('vendidos',this)">⭐ Más vendidos</button>
@@ -456,6 +463,7 @@
   let NEGOCIO, COLORES, FUENTES, POPUP_D, TICKER_D, LOGO_D;
   window.FILTROS_GLOBALES_D = {tipos:[], categorias:[], disenos:[]};
   window.PRECIOS_TIPOS_D = {};
+  window.FICHAS_TIPOS_D = {};
   let PROMOCIONES_D, MAS_VENDIDOS_D, CATALOGO_D, MAYOREO_D, LANZAMIENTOS_D, FAQS_D, RESENAS_D, NOSOTROS_D;
   let GRID_CONFIG = DEFAULTS.GRID_CONFIG, CARD_RATIO = DEFAULTS.CARD_RATIO, CARD_FIT = DEFAULTS.CARD_FIT;
   let IMAGENES_PERSONALIZACION = [];   
@@ -523,6 +531,7 @@
     LLUVIA_CONFIG = APP_DATA.LLUVIA_CONFIG || {activa:true, cantidad:20, velocidad:2, espera:0};
     window.FILTROS_GLOBALES_D = APP_DATA.FILTROS_GLOBALES || {tipos:[],categorias:[],disenos:[]};
     window.PRECIOS_TIPOS_D = APP_DATA.PRECIOS_TIPOS || {};
+    window.FICHAS_TIPOS_D = APP_DATA.FICHAS_TIPOS || {};
     if(!APP_DATA.FOTOS_CLIENTES_CFG) APP_DATA.FOTOS_CLIENTES_CFG = {activo:true, titulo:'FOTOS REALES'};
   }
 
@@ -923,7 +932,25 @@ Casi listo...
         </div>
       </div>
       <div id="sec-promos" class="admin-section"><div class="admin-section-title">PROMOCIONES</div><div id="admin-promos-list"></div><button class="admin-btn-add" onclick="addPromo()">+ Agregar promoción</button></div>
-      <div id="sec-productos" class="admin-section"><div class="admin-section-title">CATÁLOGO</div>
+      <div id="sec-fichas" class="admin-section"><div class="admin-section-title">FICHAS</div>
+        <div class="admin-card" style="border-color:var(--neon)">
+          <div style="font-size:.9rem;line-height:1.8">Aquí bajas la <b>imagen de cada producto con sus datos</b> (colores, material, precios) para mandarla por WhatsApp o publicarla.<br><b>Busca el producto y toca ⬇️ Descargar.</b></div>
+          <div style="font-size:.72rem;color:var(--gray);line-height:1.7;margin-top:.6rem">Si un producto dice «⚠️ Falta», toca ese aviso, escribe el dato y toca Guardar. Eso es todo: se guarda solo y la imagen se actualiza.</div>
+        </div>
+        <div class="admin-card">
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem">
+            <input class="admin-input" id="fichas-q" placeholder="🔍 Buscar producto…" oninput="_fichasLim=24;renderFichasAdmin()" style="flex:2;min-width:150px">
+            <select class="admin-input" id="fichas-cat" onchange="_fichasLim=24;renderFichasAdmin()" style="flex:1;min-width:150px"></select>
+          </div>
+          <div id="fichas-info" style="font-size:.72rem;color:var(--gray);margin-bottom:.6rem"></div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            <button class="admin-btn-sm" id="fichas-solo" style="display:none;padding:.5rem .7rem;font-size:.75rem" onclick="fichasToggleSolo()"></button>
+            <button class="admin-btn-sm" id="fichas-zip" style="padding:.5rem .7rem;font-size:.75rem" onclick="fichasDescargarTodas()">📦 Bajar todas en ZIP</button>
+          </div>
+        </div>
+        <div id="fichas-lista"></div>
+      </div>
+<div id="sec-productos" class="admin-section"><div class="admin-section-title">CATÁLOGO</div>
         <div class="admin-card" style="border-left:3px solid var(--neon)">
           <div class="admin-card-title">💲 Precios por tipo y talla</div>
           <div style="font-family:var(--font-mono);font-size:.55rem;color:var(--gray);letter-spacing:1px;line-height:1.8;margin-bottom:.8rem">Captura aquí el precio de cada talla de playera Normal, Oversize u otros tipos. Aplica a todos los artículos que usen ese tipo; si cambias un precio aquí, cambia en todo el catálogo al guardar.</div>
@@ -1983,6 +2010,7 @@ Casi listo...
   }
 
   function renderAdminCatalogo(){
+    try{ const _sf=document.getElementById('sec-fichas'); if(_sf&&_sf.classList.contains('active')) renderFichasAdmin(); }catch(e){}
     try{ renderHerramientasCat(); renderPreciosTipos(); }catch(e){ console.warn(e); }
     const cont = document.getElementById('admin-cats-list'); if(!cont) return;
     cont.innerHTML = '';
@@ -2370,7 +2398,7 @@ Casi listo...
     set('pm-precio', ref.precio||''); set('pm-stock', ref.stock===undefined?'':ref.stock); set('pm-desc', ref.descripcion||'');
     actualizarStockHint(ref.stock);
     set('pm-colores', (ref.colores||[]).join(', ')); set('pm-tallas', (ref.tallas||[]).join(', '));
-    set('pm-subtema', ref.subtema||''); set('pm-grupo', ref.grupo||''); set('pm-badge', ref.badge||''); set('pm-material', ref.material||''); set('pm-temperatura', ref.temperatura||''); set('pm-capacidad', ref.capacidad||'');
+    set('pm-subtema', ref.subtema||''); set('pm-grupo', ref.grupo||''); set('pm-badge', ref.badge||'');
     renderTipoDropdown(ref.tipo||''); set('pm-tipo', ref.tipo||'');
     renderTemasCheckboxes(ref.temas||[]);
     _variantesTemp = (ref.variantes||[]).map(v=>{ const o={nombre:v.nombre,imagen:'',fotos:[]}; if(v.precio) o.precio=v.precio; if(v.precios) o.precios=JSON.parse(JSON.stringify(v.precios)); if(v.tallas) o.tallas=v.tallas.slice(); if(v.stock!==undefined&&v.stock!=='') o.stock=v.stock; return o; });
@@ -2398,7 +2426,7 @@ Casi listo...
   function clearProdModal(){
     ['pm-nombre','pm-precio','pm-stock','pm-desc','pm-colores','pm-tallas','pm-imagen','pm-subtema','pm-grupo'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
     renderTipoDropdown('');
-    document.getElementById('pm-badge').value=''; (document.getElementById('pm-material')||{}).value=''; (document.getElementById('pm-temperatura')||{}).value=''; (document.getElementById('pm-capacidad')||{}).value=''; document.getElementById('pm-img-preview').style.display='none';
+    document.getElementById('pm-badge').value=''; document.getElementById('pm-img-preview').style.display='none';
   }
   function closeProdModal(){ document.getElementById('adminProdModal').classList.remove('show'); editingProd=null; resetPubModo('pm'); }
   // ── Modo de publicación de diseños: juntas / grupos / una por una ──
@@ -2813,8 +2841,9 @@ Casi listo...
       return ml>=1000 ? (ml/1000).toFixed(2).replace(/0$/,'').replace(/\.0$/,'')+' L' : ml+' ml';
     });
   }
-  function _fcCapacidad(p){
-    const man=String(p.capacidad||'').trim();
+  function _fcLista(t){ return String(t||'').split(/[,·]/).map(x=>x.trim()).filter(Boolean); }
+  function _fcCapacidad(p,ft){
+    const man=String(p.capacidad||(ft&&ft.capacidad)||'').trim();
     if(man) return /^\d+([.,]\d+)?$/.test(man) ? man+' ml' : _fcOzAMl(man);
     const m=(String(p.tipo||'')+' '+String(p.nombre||'')).match(/(\d+(?:[.,]\d+)?)\s*(?:oz|onzas?)\b/i);
     return m ? _fcOzAMl(m[0]) : '';
@@ -2823,13 +2852,17 @@ Casi listo...
     const plant=window.PRECIOS_TIPOS_D||{};
     const v=(p.variantes&&p.variantes[0])||null;
     const tipoNom=(v&&v.nombre)||p.tipo||'';
-    const pl=plant[tipoNom]||{};
+    const pl=plant[tipoNom]||{}, ft=(window.FICHAS_TIPOS_D||{})[tipoNom]||{};
     let tallas=[], precios={};
     if(v){ const r=_vResolver(p,v,plant); tallas=r.tallas||[]; precios=r.precios||{}; }
+    else if((pl.tallas||[]).length){ tallas=pl.tallas; tallas.forEach(t=>{ precios[t]=(pl.precios&&pl.precios[t])||p.precio||0; }); }
     else if((p.tallas||[]).length){ tallas=p.tallas; tallas.forEach(t=>{ precios[t]=p.precio||0; }); }
     return {
-      tipoNom, temas:p.temas||[], colores:p.colores||[], material:(pl.material||p.material||'').trim(),
-      temperatura:(p.temperatura||'').trim(), capacidad:_fcCapacidad(p), esRopa:!!(v||tallas.length), tallas:tallas.filter(t=>precios[t]), precios, precio:(p.precio||0)
+      tipoNom, temas:p.temas||[],
+      colores:(p.colores&&p.colores.length)?p.colores:_fcLista(ft.colores),
+      material:(p.material||pl.material||ft.material||'').trim(),
+      temperatura:(p.temperatura||ft.temperatura||'').trim(),
+      capacidad:_fcCapacidad(p,ft), esRopa:!!(v||tallas.length), tallas:tallas.filter(t=>precios[t]), precios, precio:(p.precio||0)
     };
   }
   async function _fcRender(p, imgUrl, S){
@@ -2974,6 +3007,192 @@ Casi listo...
   }
   function setMaterialTipo(ki,val){ const k=Object.keys(window.PRECIOS_TIPOS_D)[ki]; if(k) window.PRECIOS_TIPOS_D[k].material=String(val||'').trim(); }
 
+  // ══ Pestaña "Fichas" del admin (versión simple) ══
+  // Lista de productos → tocas ⬇️ Descargar. Si falta un dato, "⚠️ Falta" abre un cuadrito para llenarlo y se guarda solo.
+  let _fichasItems=[], _fichasObs=null, _fichasCola=Promise.resolve(), _fichasLim=24, _fichasSolo=false, _fichasModalCtx=null;
+  const _fichasCache=new Map();
+  const _FD_CAMPOS={
+    material:{lbl:'Material',ph:'Ej: 100% algodón, 165 g/m²'},
+    colores:{lbl:'Colores (separados por coma)',ph:'Ej: Blanco, Negro, Gris'},
+    capacidad:{lbl:'Capacidad en ml (solo el número)',ph:'Ej: 591'},
+    temperatura:{lbl:'Conserva la temperatura',ph:'Ej: Caliente hasta 6 h · Frío hasta 12 h'}
+  };
+  function _fichasTipoDe(p){ const v=(p.variantes||[])[0]; return ((v&&v.nombre)||p.tipo||'').trim(); }
+  function _fichasEsRopa(tipo){ return !!(window.PRECIOS_TIPOS_D||{})[tipo]; }
+  function _fichasHash(p){
+    const t0=_fichasTipoDe(p), pl=(window.PRECIOS_TIPOS_D||{})[t0]||{}, ft=(window.FICHAS_TIPOS_D||{})[t0]||{};
+    const t=JSON.stringify([p,pl,ft]); let h=0; for(let i=0;i<t.length;i++){ h=(h*31+t.charCodeAt(i))|0; } return h;
+  }
+  function _fichasFaltan(p){
+    const dt=_fcDatos(p), f=[], txt=(p.nombre||'')+' '+(p.tipo||'');
+    if(!dt.colores.length) f.push('colores');
+    if(!dt.material) f.push('material');
+    if(/term|tumbler|vaso t[eé]rmic|cilindro|botella/i.test(txt) && !dt.temperatura) f.push('temperatura');
+    if(!dt.esRopa && /term|taza|botella|vaso|cilindro|tumbler|jarra/i.test(txt) && !dt.capacidad) f.push('capacidad');
+    return f;
+  }
+  function _fichasClave(it){ return it.ci+'|'+it.pi+'|'+it.j; }
+  function _fichasConstruir(){
+    const _qr=((document.getElementById('fichas-q')||{}).value||'').trim(), q=_qr?_fcSlug(_qr).replace(/-/g,' '):'';
+    const cat=(document.getElementById('fichas-cat')||{}).value||'';
+    const out=[];
+    (CATALOGO_D||[]).forEach((c,ci)=>{
+      if(cat!=='' && String(ci)!==cat) return;
+      (c.productos||[]).forEach((p,pi)=>{
+        if(q && !_fcSlug(p.nombre).replace(/-/g,' ').includes(q)) return;
+        const faltan=_fichasFaltan(p);
+        if(_fichasSolo && !faltan.length) return;
+        const imgs=_fcImagenes(p), base={ci,pi,faltan,nombre:p.nombre||''};
+        if(!imgs.length) out.push(Object.assign({},base,{j:0,url:'',label:''}));
+        else imgs.forEach((im,j)=>out.push(Object.assign({},base,{j,url:im.url,label:im.label})));
+      });
+    });
+    return out;
+  }
+  function _fichasInfo(){
+    const el=document.getElementById('fichas-info'); if(!el) return;
+    const n=_fichasItems.length, f=_fichasItems.filter(it=>it.faltan.length).length;
+    el.textContent=n+' imagen(es)'+(f?' · '+f+' con datos por completar':' · todas completas ✅');
+    const b=document.getElementById('fichas-solo');
+    if(b){ b.style.display=(f||_fichasSolo)?'':'none'; b.textContent=_fichasSolo?'Ver todas':'⚠️ Ver solo las incompletas ('+f+')'; }
+    const z=document.getElementById('fichas-zip'); if(z) z.textContent='📦 Bajar estas '+n+' en ZIP';
+  }
+  function fichasToggleSolo(){ _fichasSolo=!_fichasSolo; _fichasLim=24; renderFichasAdmin(); }
+  function renderFichasAdmin(){
+    const cont=document.getElementById('fichas-lista'); if(!cont) return;
+    const selCat=document.getElementById('fichas-cat');
+    if(selCat){
+      const prev=selCat.value;
+      selCat.innerHTML='<option value="">Todas las categorías</option>'+(CATALOGO_D||[]).map((c,i)=>'<option value="'+i+'">'+_vEsc(c.nombre||('Categoría '+(i+1)))+'</option>').join('');
+      selCat.value=prev;
+    }
+    _fichasItems=_fichasConstruir();
+    _fichasInfo();
+    if(!_fichasItems.length){ cont.innerHTML='<div style="color:var(--gray);font-size:.8rem;padding:1rem 0">No hay productos con ese filtro.</div>'; return; }
+    _fichasPintar();
+  }
+  function _fichasPintar(){
+    const cont=document.getElementById('fichas-lista'); if(!cont) return;
+    const vis=_fichasItems.slice(0,_fichasLim), puedeCompartir=!!(navigator.canShare && navigator.share);
+    cont.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.7rem">'+vis.map((it,i)=>{
+      return '<div class="admin-card" style="padding:.5rem;margin:0">'
+        +'<div class="ficha-prev" data-i="'+i+'" style="aspect-ratio:4/5;background:#111;display:flex;align-items:center;justify-content:center;font-size:.65rem;color:var(--gray);text-align:center;overflow:hidden">'+(it.url?'Cargando…':'Sin imagen')+'</div>'
+        +'<div style="font-size:.75rem;font-weight:bold;margin:.45rem 0 .35rem;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">'+_vEsc(it.nombre)+(it.label?' · '+_vEsc(it.label):'')+'</div>'
+        +(it.faltan.length?'<button class="admin-btn-sm" style="width:100%;margin:0 0 .4rem;padding:.4rem .3rem;font-size:.65rem;line-height:1.4;border-color:#ff9f0a;color:#ff9f0a" onclick="fichasCompletar('+i+')">⚠️ Falta: '+it.faltan.join(', ')+' · Completar</button>':'')
+        +(it.url
+          ?'<button class="admin-btn-add" style="width:100%;margin:0 0 .35rem;padding:.55rem .3rem;font-size:.8rem" onclick="fichaDescargar('+i+')">⬇️ Descargar</button>'
+            +(puedeCompartir?'<button class="admin-btn-sm" style="width:100%;padding:.4rem .3rem" onclick="fichaCompartir('+i+')">📤 Compartir</button>':'')
+          :'<div style="font-size:.6rem;color:var(--gray);line-height:1.5">Agrégale una imagen en Catálogo para poder descargarla.</div>')
+        +'</div>';
+    }).join('')+'</div>'
+    +(_fichasItems.length>vis.length?'<button class="admin-btn-add" style="margin-top:.8rem" onclick="_fichasLim+=24;_fichasPintar()">Mostrar más ('+(_fichasItems.length-vis.length)+' restantes)</button>':'');
+    _fichasObservar(cont);
+  }
+  function _fichasObservar(cont){
+    if(_fichasObs) _fichasObs.disconnect();
+    _fichasObs=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ _fichasObs.unobserve(e.target); _fichasPrev(e.target); } }); },{rootMargin:'300px'});
+    document.querySelectorAll('#fichas-lista .ficha-prev').forEach(el=>_fichasObs.observe(el));
+  }
+  function _fichasPrev(el){
+    const it=_fichasItems[+el.dataset.i]; if(!it||!it.url) return;
+    const p=CATALOGO_D[it.ci].productos[it.pi], key=_fichasClave(it)+'|'+_fichasHash(p);
+    const poner=u=>{ el.innerHTML='<img style="width:100%;display:block" alt="" src="'+u+'">'; };
+    if(_fichasCache.has(key)) return poner(_fichasCache.get(key));
+    _fichasCola=_fichasCola.then(async()=>{
+      try{ const cv=await _fcRender(p,it.url,0.4); const u=cv.toDataURL('image/jpeg',.82); _fichasCache.set(key,u); poner(u); }
+      catch(e){ el.textContent='No se pudo cargar la imagen'; }
+    });
+  }
+  // ── Cuadrito "Completar": pide solo lo que falta ──
+  function fichasCompletar(i){
+    const it=_fichasItems[i]; if(!it) return;
+    const p=CATALOGO_D[it.ci].productos[it.pi], tipo=_fichasTipoDe(p), campos=_fichasFaltan(p);
+    if(!campos.length){ showNotif('✅ Esta ficha ya está completa'); renderFichasAdmin(); return; }
+    _fichasModalCtx={ci:it.ci,pi:it.pi,campos};
+    let n=0; if(tipo) (CATALOGO_D||[]).forEach(c=>(c.productos||[]).forEach(x=>{ if(_fichasTipoDe(x)===tipo) n++; }));
+    document.getElementById('fd-titulo').textContent=p.nombre||'Completar datos';
+    document.getElementById('fd-alcance').innerHTML=tipo
+      ?'Lo que escribas se aplica a los <b>'+n+' producto(s)</b> de tipo «'+_vEsc(tipo)+'». Lo capturas una vez y ya.'
+      :'Este producto no tiene tipo.';
+    // Productos sin tipo: dejar elegir si el dato aplica a toda la categoría o solo a este producto
+    if(!tipo){
+      const cat=CATALOGO_D[it.ci]||{}, sinTipo=(cat.productos||[]).filter(x=>!_fichasTipoDe(x)).length;
+      if(sinTipo>1) document.getElementById('fd-alcance').innerHTML='Este producto no tiene tipo. ¿A cuáles aplicar lo que escribas?'
+        +'<div style="margin-top:.5rem;line-height:2"><label style="display:block"><input type="radio" name="fd-scope" value="cat" checked> A los <b>'+sinTipo+'</b> productos sin tipo de «'+_vEsc(cat.nombre||'esta categoría')+'»</label>'
+        +'<label style="display:block"><input type="radio" name="fd-scope" value="uno"> Solo a este producto</label></div>';
+    }
+    document.getElementById('fd-campos').innerHTML=campos.map(k=>'<div class="admin-field"><label>'+_FD_CAMPOS[k].lbl+'</label><input class="admin-input" id="fd-'+k+'" placeholder="'+_vEsc(_FD_CAMPOS[k].ph)+'"></div>').join('');
+    document.getElementById('fichaDatosModal').classList.add('show');
+  }
+  function fichasCerrarModal(){ const m=document.getElementById('fichaDatosModal'); if(m) m.classList.remove('show'); _fichasModalCtx=null; }
+  function fichasGuardarDatos(){
+    const c=_fichasModalCtx; if(!c) return;
+    const p=(CATALOGO_D[c.ci]||{}).productos&&CATALOGO_D[c.ci].productos[c.pi]; if(!p) return fichasCerrarModal();
+    const tipo=_fichasTipoDe(p), ropa=_fichasEsRopa(tipo); let hay=false;
+    c.campos.forEach(k=>{
+      const v=((document.getElementById('fd-'+k)||{}).value||'').trim(); if(!v) return; hay=true;
+      if(tipo){
+        if(k==='material' && ropa) window.PRECIOS_TIPOS_D[tipo].material=v;
+        else { const F=(window.FICHAS_TIPOS_D=window.FICHAS_TIPOS_D||{}); (F[tipo]=F[tipo]||{})[k]=v; }
+      } else {
+        const val=(k==='colores')?v.split(',').map(s=>s.trim()).filter(Boolean):v;
+        const scope=((document.querySelector('input[name="fd-scope"]:checked')||{}).value)||'uno';
+        p[k]=val;
+        if(scope==='cat'){
+          ((CATALOGO_D[c.ci]||{}).productos||[]).forEach(x=>{
+            if(_fichasTipoDe(x)) return;                       // los que sí tienen tipo se manejan por tipo
+            const vacio=(k==='colores')?!(x[k]&&x[k].length):!(x[k]&&String(x[k]).trim());
+            if(vacio) x[k]=(k==='colores')?val.slice():val;    // no pisa lo que ya tengan escrito
+          });
+        }
+      }
+    });
+    if(!hay){ showNotif('Escribe al menos un dato'); return; }
+    fichasCerrarModal();
+    renderFichasAdmin();
+    guardarTodo();
+  }
+  // ── Descargar ──
+  async function _fichasBlob(it,tipo){
+    const p=CATALOGO_D[it.ci].productos[it.pi], cv=await _fcRender(p,it.url,2);
+    return new Promise(r=>cv.toBlob(r,tipo||'image/png',.92));
+  }
+  function _fichasNombre(it){ const p=CATALOGO_D[it.ci].productos[it.pi]; return _fcSlug((p.nombre||'')+(it.label?' '+it.label:''))+'-ficha.png'; }
+  async function fichaDescargar(i){
+    const it=_fichasItems[i]; if(!it) return;
+    if(!it.url){ showNotif('Este producto no tiene imagen'); return; }
+    try{ showNotif('Generando imagen…'); await _fcGuardarBlob(await _fichasBlob(it),_fichasNombre(it)); showNotif('✅ Imagen descargada'); }
+    catch(e){ console.error(e); showNotif('❌ '+(e.message||'No se pudo generar')); }
+  }
+  async function fichaCompartir(i){
+    const it=_fichasItems[i]; if(!it) return;
+    if(!it.url){ showNotif('Este producto no tiene imagen'); return; }
+    try{
+      showNotif('Generando imagen…');
+      const blob=await _fichasBlob(it), nombre=_fichasNombre(it), file=new File([blob],nombre,{type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({files:[file],title:CATALOGO_D[it.ci].productos[it.pi].nombre||'Sarux'});
+      else await _fcGuardarBlob(blob,nombre);
+    }catch(e){ if(e&&e.name!=='AbortError'){ console.error(e); showNotif('❌ '+(e.message||'No se pudo compartir')); } }
+  }
+  // ZIP con todas las que se ven en la lista (respeta la búsqueda y la categoría)
+  async function fichasDescargarTodas(){
+    const lista=_fichasItems.filter(it=>it.url);
+    if(!lista.length){ showNotif('No hay imágenes para descargar'); return; }
+    if(lista.length>150){ alert('Son '+lista.length+' imágenes y son demasiadas para un solo ZIP en el celular. Filtra por categoría o busca por nombre para bajar menos de 150 a la vez.'); return; }
+    if(!confirm('Se generarán '+lista.length+' imagen(es) en un ZIP (formato JPG).'+(lista.length>40?' Son muchas: si tu cel se pone lento, filtra por categoría.':' Puede tardar un poco.')+' ¿Continuar?')) return;
+    try{
+      const JSZip=await _fcCargarZip(), zip=new JSZip(); let n=0, fallos=0;
+      for(const it of lista){
+        showNotif('Generando '+(n+fallos+1)+' de '+lista.length+'…');
+        try{ const blob=await _fichasBlob(it,'image/jpeg'); zip.file(String(++n).padStart(3,'0')+'-'+_fichasNombre(it).replace(/\.png$/,'.jpg'),blob); }
+        catch(e){ fallos++; console.warn(e); }
+      }
+      if(!n){ showNotif('❌ No se pudo generar ninguna imagen'); return; }
+      await _fcGuardarBlob(await zip.generateAsync({type:'blob'}),'SARUX-fichas.zip');
+      showNotif('✅ ZIP descargado'+(fallos?' ('+fallos+' con error)':''));
+    }catch(e){ console.error(e); showNotif('❌ '+(e.message||'No se pudo generar el ZIP')); }
+  }
+
   function saveProdModal(){
     if(!editingProd) return;
     const {ci,pi}=editingProd;
@@ -2987,10 +3206,7 @@ Casi listo...
       disenos: _disenosTemp.filter(d=>d.imagen||d.nombre),
       personajes: _personajesTemp.filter(pj=>pj.nombre||pj.imagen),
       imagen: document.getElementById('pm-imagen').value || (_disenosTemp[0]&&_disenosTemp[0].imagen)||'',
-      badge: document.getElementById('pm-badge').value,
-      material: ((document.getElementById('pm-material')||{}).value||'').trim(),
-      temperatura: ((document.getElementById('pm-temperatura')||{}).value||'').trim(),
-      capacidad: ((document.getElementById('pm-capacidad')||{}).value||'').trim()
+      badge: document.getElementById('pm-badge').value
     };
     const _grp=(document.getElementById('pm-grupo')||{}).value; if(_grp&&_grp.trim()) prod.grupo=_grp.trim();
     const _vars=_variantesLimpias();
@@ -3004,7 +3220,7 @@ Casi listo...
       baseProds=_vars.map(v=>{
         const bp=JSON.parse(JSON.stringify(prod));
         bp.variantes=[v];
-        bp.nombre=(String(prod.nombre||'').trim()+' '+v.nombre).trim();
+        { const _n=String(prod.nombre||'').trim(), _w=(_n.split(/\s+/)[0]||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); const _suf=_w?String(v.nombre).replace(new RegExp('^'+_w+'\\s+','i'),''):String(v.nombre); bp.nombre=(_n+' '+_suf).trim(); }
         if(!bp.imagen) bp.imagen=v.imagen||'';
         const _m=_vPrecioMin(bp,window.PRECIOS_TIPOS_D); if(_m) bp.precio=_m;
         return bp;
@@ -5469,6 +5685,7 @@ Casi listo...
       horas: parseInt(document.getElementById('mv-horas').value) || 24
     };
     APP_DATA.PRECIOS_TIPOS = window.PRECIOS_TIPOS_D || {};
+    APP_DATA.FICHAS_TIPOS = window.FICHAS_TIPOS_D || {};
     recalcPreciosVariantes();
     APP_DATA.CATALOGO = CATALOGO_D;
     APP_DATA.LANZAMIENTOS = LANZAMIENTOS_D;
