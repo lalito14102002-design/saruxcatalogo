@@ -154,37 +154,25 @@ function syncGlobalsFromAppData(){
 }
 
 async function cargarConfigDesdeSupabase(){
-  // Cargar cache primero si existe (instantáneo)
-  try {
-    const cached = localStorage.getItem('sarux_cfg');
-    if(cached){
-      const parsed = JSON.parse(cached);
-      APP_DATA = { ...DEFAULTS, ...parsed };
-      if(!APP_DATA.IMAGENES_PERSONALIZACION) APP_DATA.IMAGENES_PERSONALIZACION = [];
-      if(!APP_DATA.IMAGEN_LLUVIA) APP_DATA.IMAGEN_LLUVIA = "";
-      syncGlobalsFromAppData();
-      // Actualizar en segundo plano sin bloquear
-      sb.from('site_config').select('config_data').eq('id',1).single().then(({data,error})=>{
-        if(!error && data) try{ localStorage.setItem('sarux_cfg', JSON.stringify(data.config_data)); }catch(e){}
-      });
-      return;
-    }
-  } catch(e){}
-  // Sin cache: cargar de Supabase
-  const { data, error } = await sb
-    .from('site_config')
-    .select('config_data')
-    .eq('id', 1)
-    .single();
+  // Siempre pedir datos frescos; la copia local solo se usa si la red falla
+  let data=null, error=null;
+  try{
+    const r = await sb.from('site_config').select('config_data').eq('id',1).single();
+    data=r.data; error=r.error;
+  }catch(e){ error=e; }
   if (error || !data) {
     console.warn('Error Supabase:', error);
-    APP_DATA = JSON.parse(JSON.stringify(DEFAULTS));
+    try{
+      const cached = localStorage.getItem('sarux_cfg');
+      if(cached){ APP_DATA = { ...DEFAULTS, ...JSON.parse(cached) }; }
+      else APP_DATA = JSON.parse(JSON.stringify(DEFAULTS));
+    }catch(e){ APP_DATA = JSON.parse(JSON.stringify(DEFAULTS)); }
   } else {
     APP_DATA = { ...DEFAULTS, ...data.config_data };
-    if (!APP_DATA.IMAGENES_PERSONALIZACION) APP_DATA.IMAGENES_PERSONALIZACION = [];
-    if (!APP_DATA.IMAGEN_LLUVIA) APP_DATA.IMAGEN_LLUVIA = "";
     try{ localStorage.setItem('sarux_cfg', JSON.stringify(data.config_data)); }catch(e){}
   }
+  if (!APP_DATA.IMAGENES_PERSONALIZACION) APP_DATA.IMAGENES_PERSONALIZACION = [];
+  if (!APP_DATA.IMAGEN_LLUVIA) APP_DATA.IMAGEN_LLUVIA = "";
   syncGlobalsFromAppData();
 }
 
@@ -828,6 +816,7 @@ function mkCard(p,catNombre,catEmoji,extra){
   const pOrig = p;
   if(p.variantes && p.variantes.length){ p = Object.assign({}, p, { precio: varPrecioMin(p), tallas: varTallasUnion(p) }); }
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+  if(!p.imagen){ const _f=(p.variantes||[]).map(v=>v&&(v.imagen||((v.fotos||[])[0]||{}).imagen)).find(Boolean)||((p.disenos||[]).find(d=>d&&d.imagen)||{}).imagen||((p.personajes||[]).find(x=>x&&x.imagen)||{}).imagen; if(_f) p=Object.assign({},p,{imagen:_f}); }
   const img=p.imagen?`<img data-src="${p.imagen}" src="${BLANK}" class="card-img-real lazy" alt="${p.nombre}" loading="lazy">`:`<span class="card-img">${catEmoji||p.emoji||'📦'}</span>`;
   const badgeClass=p.badge==='Nuevo'?'badge-new':p.badge==='Más vendido'?'badge-sell':'badge-pop';
   const badgeHTML=p.badge?`<span class="badge ${badgeClass}">${p.badge}</span>`:'';
@@ -1757,7 +1746,7 @@ function initLazyImages(){
           const wrap = img.closest('.card-img-wrap');
           if(wrap) wrap.classList.add('img-loaded');
         };
-        img.onerror = function(){ img.classList.add('loaded'); };
+        img.onerror = function(){ img.classList.add('loaded'); img.style.display='none'; const w=img.parentElement; if(w && !w.querySelector('.card-img')){ const s=document.createElement('span'); s.className='card-img'; s.textContent='📦'; w.appendChild(s); } };
         obs.unobserve(img);
       }
     });

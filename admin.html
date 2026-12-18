@@ -191,7 +191,7 @@
     let file = input.files[0];
     if(!file) return;
     // Comprimir antes de subir
-    file = await comprimirImagen(file, 800, 0.75);
+    file = await comprimirImagen(file, 800, 1400);
     const ext  = 'jpg';
     const path = `beneficios-fidelidad/${Date.now()}_${id}.${ext}`;
     const { error } = await sb.storage.from('productos').upload(path, file, { upsert: true });
@@ -489,17 +489,47 @@
     syncGlobalsFromAppData();
   }
 
-  async function saveAllToSupabase() {
-    const { error } = await sb
-      .from('site_config')
-      .upsert({ id: 1, config_data: APP_DATA, updated_at: new Date() });
-    if (error) {
-      showNotif('❌ Error al guardar en Supabase: ' + error.message);
-    } else {
-      // Limpiar cache para que clientes vean cambios al recargar
-      try { localStorage.removeItem('sarux_cfg'); } catch(e){}
-      showNotif('✅ Datos guardados en la nube');
+  function _alertaGuardado(msg){
+    let b=document.getElementById('alertaGuardadoGrande');
+    if(!b){
+      b=document.createElement('div'); b.id='alertaGuardadoGrande';
+      b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#c00;color:#fff;padding:1rem 1.2rem;font:700 15px/1.4 sans-serif;text-align:center;cursor:pointer';
+      b.onclick=()=>b.remove();
+      document.body.appendChild(b);
     }
+    b.textContent=msg+' (toca aquí para cerrar)';
+  }
+  function _contarImagenes(d){
+    try{ return (JSON.stringify(d).match(/https?:\/\/[^"]+\.(?:jpe?g|png|webp|gif)/gi)||[]).length; }catch(e){ return 0; }
+  }
+  async function saveAllToSupabase() {
+    const esperadas=_contarImagenes(APP_DATA);
+    let ultimoError=null;
+    for(let intento=1; intento<=3; intento++){
+      const { error } = await sb
+        .from('site_config')
+        .upsert({ id: 1, config_data: APP_DATA, updated_at: new Date() });
+      if(!error){
+        // Verificar leyendo de vuelta que las imágenes quedaron guardadas
+        const { data: chk, error: e2 } = await sb.from('site_config').select('config_data').eq('id',1).single();
+        if(!e2 && chk){
+          const guardadas=_contarImagenes(chk.config_data);
+          if(guardadas < esperadas){
+            ultimoError={message:'Se guardaron '+guardadas+' de '+esperadas+' imágenes'};
+            continue;
+          }
+        }
+        try { localStorage.removeItem('sarux_cfg'); } catch(e){}
+        const b=document.getElementById('alertaGuardadoGrande'); if(b) b.remove();
+        showNotif('✅ Datos guardados en la nube ('+esperadas+' imágenes verificadas)');
+        return true;
+      }
+      ultimoError=error;
+      await new Promise(r=>setTimeout(r,1500*intento));
+    }
+    const m='❌ NO SE GUARDÓ. '+(ultimoError&&ultimoError.message||'Error desconocido')+'. NO cierres esta página; vuelve a pulsar GUARDAR TODO.';
+    _alertaGuardado(m); showNotif(m);
+    return false;
   }
 
   function syncGlobalsFromAppData() {
@@ -2374,7 +2404,8 @@ Casi listo...
       } catch(e) { showNotif('Error subiendo '+file.name); }
     }
     renderAdminCatalogo();
-    showNotif(`✅ ${subidos} productos agregados. Edítalos para completar info.`);
+    showNotif(`Guardando ${subidos} productos...`);
+    await saveAllToSupabase();
   }
 
   let editingProd = null;
@@ -5722,10 +5753,10 @@ Casi listo...
 
     syncGlobalsFromAppData();
     applyStyles();
-    await saveAllToSupabase();
+    const _ok = await saveAllToSupabase();
 
     const btn = document.getElementById('saveFloatBtn');
-    btn.textContent = '✅ GUARDADO';
+    btn.textContent = _ok ? '✅ GUARDADO' : '❌ NO SE GUARDÓ';
     setTimeout(() => { btn.textContent = '💾 GUARDAR TODO'; }, 2000);
   }
 
